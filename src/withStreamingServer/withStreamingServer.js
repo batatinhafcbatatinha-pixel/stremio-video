@@ -53,7 +53,9 @@ function withStreamingServer(Video) {
             });
     }
     function canPlayProbe(probe, options) {
-        var isFormatSupported = options.formats.some(function(format) {
+        // HLS (live channels) is played by HTMLVideo through hls.js; the
+        // server's HLS converter cannot follow a live playlist.
+        var isFormatSupported = probe.format.name === 'hls' || options.formats.some(function(format) {
             return probe.format.name.indexOf(format) !== -1;
         });
 

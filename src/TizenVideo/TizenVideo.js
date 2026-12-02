@@ -115,6 +115,15 @@ function TizenVideo(options) {
         },
         onstreamcompleted: function() {
             onEnded();
+        },
+        // Errors during playback (network lost, decoder failure). Without this
+        // the app never learns that the stream stopped.
+        onerror: function(eventType) {
+            onError(Object.assign({}, ERROR.STREAM_FAILED_TO_LOAD, {
+                critical: true,
+                stream: stream,
+                error: eventType,
+            }));
         }
     });
 

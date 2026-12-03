@@ -262,6 +262,8 @@ function WebOsVideo(options) {
     containerElement.appendChild(styleElement);
     styleElement.sheet.insertRule('video::cue { font-size: 4vmin; color: rgb(255, 255, 255); background-color: rgba(0, 0, 0, 0); text-shadow: rgb(34, 34, 34) 1px 1px 0.1em; }');
     var videoElement = document.createElement('video');
+    // The streaming server in use (the PC on the network, not this TV).
+    var streamingServerURL = null;
     videoElement.style.width = '100%';
     videoElement.style.height = '100%';
     videoElement.style.backgroundColor = 'black';
@@ -473,7 +475,7 @@ function WebOsVideo(options) {
                 }
                 applyPendingSubtitlesTrack();
                 applyPendingAudioTrack();
-            });
+            }, streamingServerURL);
         }
     }
 
@@ -1009,6 +1011,7 @@ function WebOsVideo(options) {
                     previousMediaId = getUsableMediaId();
                     sourceStartupPending = true;
                     stream = commandArgs.stream;
+                    streamingServerURL = typeof commandArgs.streamingServerURL === 'string' ? commandArgs.streamingServerURL : null;
                     startTime = commandArgs.time;
 
                     onPropChanged('stream');

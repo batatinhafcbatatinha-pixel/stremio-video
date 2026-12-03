@@ -167,6 +167,8 @@ function TizenVideo(options) {
     };
 
     var gotTraktData = false;
+    // The streaming server in use (the PC on the network, not this TV).
+    var streamingServerURL = null;
     var tracksData = { audio: [], subs: [] };
 
     function retrieveExtendedTracks() {
@@ -182,7 +184,7 @@ function TizenVideo(options) {
                 if (((tracksData || {}).audio || []).length) {
                     onPropChanged('audioTracks');
                 }
-            });
+            }, streamingServerURL);
         }
     }
 
@@ -635,6 +637,7 @@ function TizenVideo(options) {
             case 'load': {
                 if (commandArgs && commandArgs.stream && typeof commandArgs.stream.url === 'string') {
                     stream = commandArgs.stream;
+                    streamingServerURL = typeof commandArgs.streamingServerURL === 'string' ? commandArgs.streamingServerURL : null;
 
                     if (stream !== commandArgs.stream) {
                         return;

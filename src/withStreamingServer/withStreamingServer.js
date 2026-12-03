@@ -81,6 +81,13 @@ function withStreamingServer(Video) {
         return isFormatSupported && areStreamsSupported && !hasEmbeddedSubtitles && supportedAudioTracks.length < 2;
     }
     function getPlayability(stream, options) {
+        // The shell plays with mpv, which handles any container, codec and
+        // audio track count: the browser's capabilities do not apply, and the
+        // HLS converter would only add delay (and cannot follow live playlists).
+        if (Video.manifest && String(Video.manifest.name).indexOf('ShellVideo') === 0) {
+            return Promise.resolve({ canPlay: true, probe: null });
+        }
+
         return supportsTranscoding()
             .then(function(supported) {
                 if (!supported) {

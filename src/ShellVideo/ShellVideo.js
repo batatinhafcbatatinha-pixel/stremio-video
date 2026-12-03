@@ -320,9 +320,10 @@ function ShellVideo(options) {
             }
         }
 
-        // Cap time update to update only when a second passes
+        // Cap time update to update only when a second passes (while playing:
+        // paused, the time only moves on a seek or frame step, which must show).
         var current_time = args.name === 'time-pos' ? Math.floor(props['time-pos'] / 1000) : null;
-        if((!current_time || last_time !== current_time)&& stremioProps[args.name]) {
+        if((!current_time || last_time !== current_time || props.pause === true)&& stremioProps[args.name]) {
             if(current_time) {
                 last_time = current_time;
             }
@@ -609,6 +610,14 @@ function ShellVideo(options) {
                 }
                 break;
             }
+            case 'frameStep': {
+                // One decoded frame (mpv pauses first): exact for any frame rate,
+                // unlike seeking by 1/fps on files with irregular frame times.
+                if (props.loaded) {
+                    ipc.send('mpv-command', [commandArgs && commandArgs.direction < 0 ? 'frame-back-step' : 'frame-step']);
+                }
+                break;
+            }
             case 'unload': {
                 loadGeneration++;
                 var wasASSSubtitlesStylingActive = props.assSubtitlesStylingActive === true;
@@ -703,7 +712,7 @@ ShellVideo.manifest = {
     name: 'ShellVideo',
     external: false,
     props: Object.keys(stremioToMPVProps),
-    commands: ['load', 'unload', 'destroy'],
+    commands: ['load', 'unload', 'destroy', 'frameStep'],
     events: [
         'propValue',
         'propChanged',

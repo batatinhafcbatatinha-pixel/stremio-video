@@ -11,6 +11,7 @@ var usesCanvasASS = require('../withHTMLSubtitles/usesCanvasASS');
 var fetchVideoParams = require('./fetchVideoParams');
 var isPlayerLoaded = require('./isPlayerLoaded');
 var supportsTranscoding = require('../supportsTranscoding');
+var maxVideoWidth = require('./maxVideoWidth');
 var ERROR = require('../error');
 
 var FONT_EXTENSION_PATTERN = /\.(?:otc|otf|ttc|ttf|woff2?)(?:$|[?#])/i;
@@ -268,10 +269,39 @@ function withStreamingServer(Video) {
                                     audioCodecs: audioCodecs,
                                     maxAudioChannels: maxAudioChannels
                                 });
+                                // Wider than the device plays smoothly (or than the user's
+                                // limit): the server converts it down (see maxVideoWidth.js).
+                                var downscaleWidth = null;
                                 return (commandArgs.forceTranscoding ? Promise.resolve({ canPlay: false, probe: null }) : getPlayability({ url: mediaURL }, canPlayStreamOptions))
                                     .catch(function(error) {
                                         console.warn('Media probe error', error);
                                         return { canPlay: false, probe: null };
+                                    })
+                                    .then(function(playability) {
+                                        if (!maxVideoWidth.wanted(commandArgs.maxWidth)) {
+                                            return playability;
+                                        }
+
+                                        var probePromise = playability.probe !== null ?
+                                            Promise.resolve(playability.probe)
+                                            :
+                                            fetchStreamProbe({ url: mediaURL }, canPlayStreamOptions).catch(function() { return null; });
+                                        return probePromise
+                                            .then(function(probe) {
+                                                return maxVideoWidth.resolve(commandArgs.maxWidth, probe);
+                                            })
+                                            .then(function(width) {
+                                                if (width === null) {
+                                                    return playability;
+                                                }
+
+                                                downscaleWidth = width;
+                                                return { canPlay: false, probe: playability.probe };
+                                            })
+                                            .catch(function(error) {
+                                                console.warn('Max video width error', error);
+                                                return playability;
+                                            });
                                     })
                                     .then(function(playability) {
                                         var subtitles = Array.isArray(commandArgs.stream.subtitles) ?
@@ -300,9 +330,17 @@ function withStreamingServer(Video) {
                                             queryParams.set('forceTranscoding', '1');
                                         }
 
-                                        videoCodecs.forEach(function(videoCodec) {
-                                            queryParams.append('videoCodecs', videoCodec);
-                                        });
+                                        if (downscaleWidth !== null) {
+                                            // No codec the server keeps as is: it converts the
+                                            // video (to H.264) at this width; audio stays as is
+                                            // when the device plays it.
+                                            queryParams.append('videoCodecs', 'none');
+                                            queryParams.set('maxWidth', String(downscaleWidth));
+                                        } else {
+                                            videoCodecs.forEach(function(videoCodec) {
+                                                queryParams.append('videoCodecs', videoCodec);
+                                            });
+                                        }
 
                                         audioCodecs.forEach(function(audioCodec) {
                                             queryParams.append('audioCodecs', audioCodec);

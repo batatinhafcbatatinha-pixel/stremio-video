@@ -12,6 +12,7 @@ var fetchVideoParams = require('./fetchVideoParams');
 var isPlayerLoaded = require('./isPlayerLoaded');
 var supportsTranscoding = require('../supportsTranscoding');
 var maxVideoWidth = require('./maxVideoWidth');
+var prepareTorrent = require('./prepareTorrent');
 var ERROR = require('../error');
 
 var FONT_EXTENSION_PATTERN = /\.(?:otc|otf|ttc|ttf|woff2?)(?:$|[?#])/i;
@@ -163,6 +164,7 @@ function withStreamingServer(Video) {
 
         var self = this;
         var loadArgs = null;
+        var preparation = null;
         var embeddedASSDiscovery = null;
         var loaded = false;
         var actionsQueue = [];
@@ -244,6 +246,17 @@ function withStreamingServer(Video) {
                         onPropChanged('stream');
                         convertStream(commandArgs.streamingServerURL, commandArgs.stream, commandArgs.seriesInfo, commandArgs.streamingServerSettings)
                             .then(function(result) {
+                                if (commandArgs !== loadArgs) throw new Error('Load cancelled');
+                                if (!commandArgs.prepareBeforePlay || !result.infoHash || !Number.isInteger(result.fileIdx)) return result;
+                                preparation = prepareTorrent({
+                                    serverURL: commandArgs.streamingServerURL,
+                                    infoHash: result.infoHash, fileIdx: result.fileIdx, mediaURL: result.url,
+                                    onProgress: commandArgs.onPreparation
+                                });
+                                return preparation.promise.then(function() { return result; });
+                            })
+                            .then(function(result) {
+                                if (commandArgs !== loadArgs) throw new Error('Load cancelled');
                                 var mediaURL = result.url;
                                 var infoHash = result.infoHash;
                                 var fileIdx = result.fileIdx;
@@ -531,6 +544,8 @@ function withStreamingServer(Video) {
                     return true;
                 }
                 case 'unload': {
+                    if (preparation) preparation.cancel();
+                    preparation = null;
                     if (embeddedASSDiscovery) embeddedASSDiscovery.abort();
                     embeddedASSDiscovery = null;
                     loadArgs = null;

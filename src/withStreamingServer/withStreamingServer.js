@@ -301,6 +301,7 @@ function withStreamingServer(Video) {
                                             fetchStreamProbe({ url: mediaURL }, canPlayStreamOptions).catch(function() { return null; });
                                         return probePromise
                                             .then(function(probe) {
+                                                playability.probe = probe;
                                                 return maxVideoWidth.resolve(commandArgs.maxWidth, probe);
                                             })
                                             .then(function(width) {

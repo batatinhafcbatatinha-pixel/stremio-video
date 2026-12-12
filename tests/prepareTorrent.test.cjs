@@ -16,6 +16,10 @@ test('polls until ready, reports progress and releases the lease', async () => {
     assert.equal(count,2); assert.equal(cancelled,1);
     assert.equal(notices.at(-1),null);
 });
+test('unsupported server without a progress UI falls back to playback', {timeout:1000}, async () => {
+    const job=prepare({...base,fetch:async()=>({ok:false,json:async()=>({error:'unsupported'})})});
+    assert.equal(await job.promise,true);
+});
 test('unsupported server lets the user play immediately', async () => {
     let state;
     const job=prepare({...base,onProgress:s=>state=s,fetch:async()=>({ok:false,json:async()=>({error:'unsupported'})})});

@@ -9,7 +9,7 @@ function prepareTorrent(options) {
     var duration = null;
     var resolveWait;
     var promise = new Promise(function(resolve) { resolveWait = resolve; });
-    var notify = typeof options.onProgress === 'function' ? options.onProgress : function() {};
+    var notify = typeof options.onProgress === 'function' ? options.onProgress : null;
 
     function request(target, body) {
         var controller = typeof AbortController === 'function' ? new AbortController() : null;
@@ -41,7 +41,7 @@ function prepareTorrent(options) {
         clearTimeout(timer);
         controllers.slice().forEach(function(controller) { controller.abort(); });
         request(endpoint, { token: token, cancel: true }).catch(function() {});
-        if (!cancelled) notify(null);
+        if (!cancelled && notify) notify(null);
         resolveWait(!cancelled);
     }
     function poll() {
@@ -49,15 +49,17 @@ function prepareTorrent(options) {
         request(endpoint, { token: token, durationSeconds: duration }).then(function(status) {
             if (stopped) return;
             if (status.ready) { finish(false); return; }
-            notify(Object.assign({}, status, { playNow: function() { finish(false); } }));
+            if (notify) notify(Object.assign({}, status, { playNow: function() { finish(false); } }));
+            if (stopped) return;
             timer = setTimeout(poll, options.interval || 2000);
         }).catch(function(error) {
             if (stopped) return;
             // An older server, disk full, or network failure must not trap the viewer.
+            if (!notify) return finish(false);
             notify({ error: error.message, playNow: function() { finish(false); } });
         });
     }
-    notify({ waitSeconds: null, playNow: function() { finish(false); } });
+    if (notify) notify({ waitSeconds: null, playNow: function() { finish(false); } });
     // Probe in parallel so even a slow metadata request cannot delay lease renewal.
     request(options.serverURL.replace(/\/+$/, '') + '/hlsv2/probe?mediaURL=' + encodeURIComponent(options.mediaURL))
         .then(function(probe) {

@@ -1,23 +1,25 @@
-# stremio-video — fork
+**English** | [Português (Brasil)](README.pt-BR.md)
 
-Fork pessoal do [stremio-video](https://github.com/Stremio/stremio-video), a camada de player usada pelo [fork do stremio-web](https://github.com/batatinhafcbatatinha-pixel/stremio-web).
+# stremio-video (fork)
 
-## O que muda em relação ao original
+A fork of [stremio-video](https://github.com/Stremio/stremio-video), the player layer used by the [stremio-web fork](https://github.com/batatinhafcbatatinha-pixel/stremio-web).
 
-- **TV ao vivo direto:** canais HLS ao vivo tocam sem passar pelo conversor do servidor.
-- **mpv sem conversor (app de PC):** os streams vão direto para o mpv, sem o conversor HLS.
-- **Quadro a quadro exato (app de PC):** comando `frameStep` para avançar ou voltar um quadro.
-- **Erros do player da Samsung:** falhas do AVPlay (Tizen) chegam ao app em vez de travar calado.
-- **Faixas na TV:** a lista de áudio e legendas vem do servidor de streaming em uso.
+## Changes
+
+- Live HLS channels play directly, without going through the server's converter.
+- With the mpv desktop shell, streams go straight to mpv, skipping the HLS converter.
+- With the mpv shell, a `frameStep` command steps one frame forward or back.
+- Errors from Samsung's AVPlay player (Tizen) reach the app instead of failing silently.
+- On TVs, the audio and subtitle track list comes from the streaming server in use.
 
 ## Legal
 
-Projeto não oficial, sem ligação com a Stremio ou a Smart Code.
+Unofficial project, not affiliated with Stremio or Smart Code.
 
-## Licença
+## License
 
-MIT, a mesma do projeto original.
+MIT, same as the original.
 
-## Créditos
+## Credits
 
 - [Stremio / Smart Code](https://github.com/Stremio/stremio-video)

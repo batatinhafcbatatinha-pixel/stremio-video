@@ -6,6 +6,7 @@ var ERROR = require('../error');
 var binarySearchUpperBound = require('./binarySearchUpperBound');
 var subtitlesParser = require('./subtitlesParser');
 var subtitlesRenderer = require('./subtitlesRenderer');
+var subtitlesPreview = require('./subtitlesPreview');
 var subtitlesConverter = require('./subtitlesConverter');
 var subtitleTypes = require('./subtitleTypes');
 var createASSRenderer = require('./assRenderer');
@@ -370,16 +371,7 @@ function withHTMLSubtitles(Video) {
                 return;
             }
 
-            const currentTime = videoState.time - delay;
-            const startInterval = currentTime - PREVIEW_INTERVAL;
-            const endInterval = currentTime + PREVIEW_INTERVAL;
-
-            preview = Object.values(cuesByTime).flat().filter((cue) => cue.startTime >= startInterval && cue.endTime <= endInterval).map(({ startTime, endTime, text }) => ({
-                startTime,
-                endTime,
-                text,
-                isCurrent: startTime <= currentTime && endTime >= currentTime
-            }));
+            preview = subtitlesPreview.getPreview(cuesByTime, videoState.time - delay, PREVIEW_INTERVAL);
             onPropChanged('extraSubtitlesPreview');
         }
         function onVideoError(error) {
